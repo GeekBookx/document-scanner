@@ -1,0 +1,18 @@
+name: document-scanner
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: document-scanner-web
+    ports:
+      - "8000:8000"
+    environment:
+      DOCUFCN_PYTHON: /app/.venv-docufcn/bin/python
+      DOCUFCN_WORKER: /app/scripts/docufcn_worker.py
+    volumes:
+      - ./data/server_images:/app/data/server_images:ro
+      - ./outputs:/app/outputs
+    stop_grace_period: 30s
+    restart: unless-stopped

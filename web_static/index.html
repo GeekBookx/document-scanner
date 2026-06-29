@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>文档自动扫描演示</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6f7f8;
+        --panel: #ffffff;
+        --line: #d9dee4;
+        --text: #1c232b;
+        --muted: #647080;
+        --accent: #167a72;
+        --accent-dark: #0d5c56;
+        --danger: #b42318;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          "Microsoft YaHei", sans-serif;
+        letter-spacing: 0;
+      }
+
+      header {
+        min-height: 64px;
+        border-bottom: 1px solid var(--line);
+        background: var(--panel);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 24px;
+        gap: 16px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+      }
+
+      .status {
+        min-height: 28px;
+        color: var(--muted);
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+      }
+
+      .status.error {
+        color: var(--danger);
+      }
+
+      main {
+        display: grid;
+        grid-template-columns: minmax(280px, 340px) 1fr;
+        gap: 18px;
+        padding: 18px;
+        min-height: calc(100vh - 64px);
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+
+      .controls {
+        padding: 18px;
+        align-self: start;
+        display: grid;
+        gap: 16px;
+      }
+
+      .field {
+        display: grid;
+        gap: 8px;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      label {
+        font-size: 13px;
+        font-weight: 650;
+        color: #2d3742;
+      }
+
+      input[type="file"],
+      input[type="number"],
+      select {
+        width: 100%;
+        min-height: 38px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #fff;
+        padding: 7px 10px;
+        color: var(--text);
+      }
+
+      input[type="range"] {
+        width: 100%;
+        accent-color: var(--accent);
+      }
+
+      .range-row {
+        display: grid;
+        grid-template-columns: 1fr 70px;
+        gap: 10px;
+        align-items: center;
+      }
+
+      .mode-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+
+      .mode-tabs button {
+        min-height: 38px;
+        border-radius: 0;
+        border: 0;
+        background: #fff;
+        color: var(--muted);
+      }
+
+      .mode-tabs button + button {
+        border-left: 1px solid var(--line);
+      }
+
+      .mode-tabs button.active {
+        background: #e7f3f1;
+        color: var(--accent-dark);
+      }
+
+      .checkbox {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 32px;
+      }
+
+      button {
+        min-height: 42px;
+        border: 0;
+        border-radius: 6px;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+
+      button:hover {
+        background: var(--accent-dark);
+      }
+
+      button:disabled {
+        cursor: wait;
+        opacity: 0.65;
+      }
+
+      .icon {
+        width: 18px;
+        height: 18px;
+        stroke: currentColor;
+        stroke-width: 2;
+        fill: none;
+      }
+
+      .results {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      figure {
+        margin: 0;
+        min-height: 280px;
+        overflow: hidden;
+        display: grid;
+        grid-template-rows: 38px minmax(220px, 1fr);
+      }
+
+      figcaption {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line);
+        font-size: 13px;
+        font-weight: 700;
+        color: #2d3742;
+      }
+
+      .image-slot {
+        position: relative;
+        min-height: 240px;
+        background:
+          linear-gradient(45deg, #eef1f4 25%, transparent 25%),
+          linear-gradient(-45deg, #eef1f4 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, #eef1f4 75%),
+          linear-gradient(-45deg, transparent 75%, #eef1f4 75%);
+        background-size: 20px 20px;
+        background-position:
+          0 0,
+          0 10px,
+          10px -10px,
+          -10px 0;
+        display: grid;
+        place-items: center;
+      }
+
+      .focus-slot {
+        cursor: crosshair;
+      }
+
+      img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        max-height: 70vh;
+        object-fit: contain;
+      }
+
+      .focus-marker {
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        border: 3px solid #d92d20;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        box-shadow: 0 0 0 2px #fff;
+      }
+
+      .focus-marker::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: #d92d20;
+        transform: translate(-50%, -50%);
+      }
+
+      .placeholder {
+        color: var(--muted);
+        font-size: 14px;
+        padding: 20px;
+        text-align: center;
+      }
+
+      @media (max-width: 900px) {
+        header {
+          align-items: flex-start;
+          flex-direction: column;
+          padding: 14px 18px;
+        }
+
+        main {
+          grid-template-columns: 1fr;
+          padding: 12px;
+        }
+
+        .results {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>复杂场景文档自动扫描</h1>
+      <div id="status" class="status">等待选择</div>
+    </header>
+
+    <main>
+      <section class="panel controls">
+        <div class="mode-tabs" role="tablist" aria-label="图片来源">
+          <button id="serverMode" class="active" type="button" data-mode="server">服务器图片</button>
+          <button id="uploadMode" type="button" data-mode="upload">本地上传</button>
+        </div>
+
+        <div id="serverPanel" class="field">
+          <label for="serverImage">服务器图片</label>
+          <select id="serverImage"></select>
+        </div>
+
+        <div id="uploadPanel" class="field" hidden>
+          <label for="file">图片</label>
+          <input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" />
+        </div>
+
+        <div class="field">
+          <label for="cannyLow">Canny 低阈值</label>
+          <div class="range-row">
+            <input id="cannyLow" type="range" min="0" max="250" value="50" />
+            <input id="cannyLowNum" type="number" min="0" max="250" value="50" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="cannyHigh">Canny 高阈值</label>
+          <div class="range-row">
+            <input id="cannyHigh" type="range" min="1" max="300" value="150" />
+            <input id="cannyHighNum" type="number" min="1" max="300" value="150" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="resizeWidth">检测宽度</label>
+          <input id="resizeWidth" type="number" min="300" max="1800" step="50" value="900" />
+        </div>
+
+        <div class="field">
+          <label for="detector">文档检测器</label>
+          <select id="detector">
+            <option value="opencv" selected>仅 OpenCV</option>
+            <option value="auto">自适应候选评分</option>
+            <option value="docufcn">仅 Doc-UFCN</option>
+          </select>
+        </div>
+
+        <label class="checkbox">
+          <input id="enhanceScan" type="checkbox" checked />
+          <span>扫描增强</span>
+        </label>
+
+        <button id="scanButton" type="button">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7V5a1 1 0 0 1 1-1h2" />
+            <path d="M17 4h2a1 1 0 0 1 1 1v2" />
+            <path d="M20 17v2a1 1 0 0 1-1 1h-2" />
+            <path d="M7 20H5a1 1 0 0 1-1-1v-2" />
+            <path d="M7 12h10" />
+          </svg>
+          <span>处理图片</span>
+        </button>
+      </section>
+
+      <section class="results" aria-live="polite">
+        <figure class="panel">
+          <figcaption>原图</figcaption>
+          <div id="originalSlot" class="image-slot focus-slot">
+            <span class="placeholder">未上传</span>
+            <img id="original" hidden alt="原图" />
+            <span id="focusMarker" class="focus-marker" hidden></span>
+          </div>
+        </figure>
+        <figure class="panel">
+          <figcaption>边界检测</figcaption>
+          <div class="image-slot"><span class="placeholder">未处理</span><img id="detected" hidden alt="边界检测结果" /></div>
+        </figure>
+        <figure class="panel">
+          <figcaption>透视矫正</figcaption>
+          <div class="image-slot"><span class="placeholder">未处理</span><img id="warped" hidden alt="透视矫正结果" /></div>
+        </figure>
+        <figure class="panel">
+          <figcaption>扫描增强</figcaption>
+          <div class="image-slot"><span class="placeholder">未处理</span><img id="scanned" hidden alt="扫描增强结果" /></div>
+        </figure>
+      </section>
+    </main>
+
+    <script>
+      const fileInput = document.querySelector("#file");
+      const serverImageSelect = document.querySelector("#serverImage");
+      const serverPanel = document.querySelector("#serverPanel");
+      const uploadPanel = document.querySelector("#uploadPanel");
+      const scanButton = document.querySelector("#scanButton");
+      const statusEl = document.querySelector("#status");
+      const originalImg = document.querySelector("#original");
+      const originalSlot = document.querySelector("#originalSlot");
+      const focusMarker = document.querySelector("#focusMarker");
+      const modeButtons = Array.from(document.querySelectorAll(".mode-tabs button"));
+      const imageIds = ["original", "detected", "warped", "scanned"];
+      let currentMode = "server";
+      let focusPoint = null;
+      let uploadPreviewUrl = null;
+
+      function bindRange(rangeId, numberId) {
+        const range = document.querySelector(rangeId);
+        const number = document.querySelector(numberId);
+        range.addEventListener("input", () => {
+          number.value = range.value;
+        });
+        number.addEventListener("input", () => {
+          range.value = number.value;
+        });
+      }
+
+      function setStatus(text, isError = false) {
+        statusEl.textContent = text;
+        statusEl.classList.toggle("error", isError);
+      }
+
+      function setImage(id, src) {
+        const img = document.querySelector(`#${id}`);
+        const placeholder = img.previousElementSibling;
+        img.src = src;
+        img.hidden = false;
+        placeholder.hidden = true;
+        if (id === "original") {
+          img.addEventListener("load", updateFocusMarker, { once: true });
+        }
+      }
+
+      function clearImage(id, text) {
+        const img = document.querySelector(`#${id}`);
+        const placeholder = img.previousElementSibling;
+        img.removeAttribute("src");
+        img.hidden = true;
+        placeholder.textContent = text;
+        placeholder.hidden = false;
+      }
+
+      function clearResultImages() {
+        clearImage("detected", "未处理");
+        clearImage("warped", "未处理");
+        clearImage("scanned", "未处理");
+      }
+
+      function clearFocusPoint() {
+        focusPoint = null;
+        focusMarker.hidden = true;
+      }
+
+      function imageContentRect(img) {
+        const rect = img.getBoundingClientRect();
+        if (!img.naturalWidth || !img.naturalHeight || rect.width <= 0 || rect.height <= 0) {
+          return null;
+        }
+        const scale = Math.min(rect.width / img.naturalWidth, rect.height / img.naturalHeight);
+        const width = img.naturalWidth * scale;
+        const height = img.naturalHeight * scale;
+        return {
+          left: rect.left + (rect.width - width) / 2,
+          top: rect.top + (rect.height - height) / 2,
+          width,
+          height,
+          scale,
+        };
+      }
+
+      function updateFocusMarker() {
+        if (!focusPoint || originalImg.hidden) {
+          focusMarker.hidden = true;
+          return;
+        }
+        const content = imageContentRect(originalImg);
+        if (!content) return;
+        const slotRect = originalSlot.getBoundingClientRect();
+        focusMarker.style.left = `${content.left - slotRect.left + focusPoint.x * content.scale}px`;
+        focusMarker.style.top = `${content.top - slotRect.top + focusPoint.y * content.scale}px`;
+        focusMarker.hidden = false;
+      }
+
+      function setPreview(src) {
+        clearFocusPoint();
+        clearResultImages();
+        setImage("original", src);
+      }
+
+      function setUploadPreview(file) {
+        if (uploadPreviewUrl) {
+          URL.revokeObjectURL(uploadPreviewUrl);
+          uploadPreviewUrl = null;
+        }
+        if (!file) {
+          clearFocusPoint();
+          clearImage("original", "未上传");
+          clearResultImages();
+          return;
+        }
+        uploadPreviewUrl = URL.createObjectURL(file);
+        setPreview(uploadPreviewUrl);
+      }
+
+      function setServerPreview() {
+        if (!serverImageSelect.value) {
+          clearFocusPoint();
+          clearImage("original", "未上传");
+          clearResultImages();
+          return;
+        }
+        setPreview(`/api/dataset/image?image_id=${encodeURIComponent(serverImageSelect.value)}`);
+      }
+
+      function setFocusFromEvent(event) {
+        if (originalImg.hidden) return;
+        const content = imageContentRect(originalImg);
+        if (!content) return;
+        const x = event.clientX - content.left;
+        const y = event.clientY - content.top;
+        if (x < 0 || y < 0 || x > content.width || y > content.height) {
+          return;
+        }
+        focusPoint = {
+          x: x / content.scale,
+          y: y / content.scale,
+        };
+        updateFocusMarker();
+        setStatus(`聚焦点：${Math.round(focusPoint.x)}, ${Math.round(focusPoint.y)}`);
+      }
+
+      function commonForm() {
+        const low = Number(document.querySelector("#cannyLow").value);
+        const high = Number(document.querySelector("#cannyHigh").value);
+        if (low >= high) {
+          setStatus("Canny 低阈值必须小于高阈值", true);
+          return null;
+        }
+
+        const form = new FormData();
+        form.append("canny_low", String(low));
+        form.append("canny_high", String(high));
+        form.append("resize_width", document.querySelector("#resizeWidth").value);
+        form.append("detector", document.querySelector("#detector").value);
+        form.append("enhance_scan", document.querySelector("#enhanceScan").checked ? "true" : "false");
+        if (focusPoint) {
+          form.append("focus_x", String(focusPoint.x));
+          form.append("focus_y", String(focusPoint.y));
+        }
+        return form;
+      }
+
+      function setMode(mode) {
+        currentMode = mode;
+        modeButtons.forEach((button) => button.classList.toggle("active", button.dataset.mode === mode));
+        serverPanel.hidden = mode !== "server";
+        uploadPanel.hidden = mode !== "upload";
+        clearFocusPoint();
+        clearResultImages();
+        if (mode === "server") {
+          setServerPreview();
+        } else {
+          setUploadPreview(fileInput.files[0]);
+        }
+        setStatus(mode === "server" ? "等待选择" : "等待上传");
+      }
+
+      async function loadServerImages() {
+        try {
+          const response = await fetch("/api/dataset/images");
+          const data = await response.json();
+          if (!response.ok) {
+            throw new Error(data.detail || "读取服务器图片失败");
+          }
+          serverImageSelect.replaceChildren();
+          data.images.forEach((image) => {
+            const option = document.createElement("option");
+            option.value = image.id;
+            option.textContent = image.group ? `${image.group}/${image.name}` : image.name;
+            serverImageSelect.appendChild(option);
+          });
+          serverImageSelect.disabled = data.count === 0;
+          if (data.count === 0) {
+            setStatus("data/server_images 中没有图片", true);
+          } else {
+            setServerPreview();
+            setStatus(`服务器图片 ${data.count} 张`);
+          }
+        } catch (error) {
+          setStatus(error.message, true);
+        }
+      }
+
+      async function scan() {
+        const form = commonForm();
+        if (!form) return;
+
+        let endpoint = "/api/scan-dataset";
+        if (currentMode === "server") {
+          if (!serverImageSelect.value) {
+            setStatus("请选择服务器图片", true);
+            return;
+          }
+          form.append("image_id", serverImageSelect.value);
+        } else {
+          const file = fileInput.files[0];
+          if (!file) {
+            setStatus("请选择本地图片", true);
+            return;
+          }
+          endpoint = "/api/scan";
+          form.append("file", file);
+        }
+
+        scanButton.disabled = true;
+        setStatus("处理中");
+        try {
+          const response = await fetch(endpoint, { method: "POST", body: form });
+          const data = await response.json();
+          if (!response.ok) {
+            throw new Error(data.detail || "处理失败");
+          }
+          imageIds.forEach((id) => setImage(id, data.images[id]));
+          const confidence = data.confidence === null || data.confidence === undefined ? "" : ` 置信度：${data.confidence.toFixed(3)}`;
+          const candidates = data.candidate_count === null || data.candidate_count === undefined ? "" : ` 候选：${data.candidate_count}`;
+          const selection = data.selection_reason ? ` 选择：${data.selection_reason}` : "";
+          const refinement = data.refinement_method ? ` 精修：${data.refinement_method}/${data.refinement_score}` : "";
+          const detectorError = data.detector_error ? ` 回退原因：${data.detector_error}` : "";
+          setStatus(
+            `${data.message} 检测器：${data.detector} 方法：${data.method}${confidence}${candidates}${selection}${refinement}${detectorError}`,
+            !data.found && data.method !== "min_area_rect_fallback",
+          );
+        } catch (error) {
+          setStatus(error.message, true);
+        } finally {
+          scanButton.disabled = false;
+        }
+      }
+
+      bindRange("#cannyLow", "#cannyLowNum");
+      bindRange("#cannyHigh", "#cannyHighNum");
+      modeButtons.forEach((button) => button.addEventListener("click", () => setMode(button.dataset.mode)));
+      serverImageSelect.addEventListener("change", setServerPreview);
+      fileInput.addEventListener("change", () => setUploadPreview(fileInput.files[0]));
+      originalSlot.addEventListener("click", setFocusFromEvent);
+      window.addEventListener("resize", updateFocusMarker);
+      scanButton.addEventListener("click", scan);
+      loadServerImages();
+    </script>
+  </body>
+</html>
